@@ -1,6 +1,8 @@
-/* Agent Overview: seven specialist agents, what each is for, what it proposes,
-   what it has done and which records it touches. Proposals are simulated
-   locally; nothing is sent and no price changes without the owner. */
+/* Agent brief: the pinned card at the top of an agent's conversation.
+   Replaces the old Agent Overview page. Briefing shows the whole fleet (counts
+   plus every proposal still waiting); every other agent shows what it is doing
+   now, its guardrail and its own proposals. Proposals are simulated locally;
+   nothing is sent and no price changes without the owner. */
 
 import { useState } from "react";
 import AgentFace from "../../components/AgentFace";
@@ -10,11 +12,15 @@ import {
 } from "../model";
 import { AGENTS, TENDER_WON, TENDER_DRAFT, type AgentDef } from "../data";
 import { bd, stamp, dayLabel } from "../dates";
-import { Page, PageHead, Grid, Card, Badge, Btn, JobChip, Stat, Note, TextField } from "../ui";
+import { Badge, Btn, JobChip, Note, TextField } from "../ui";
 
 type RunResult = AgentDef["runs"][number]["result"];
-const faceState = (r?: RunResult) => (r === "needs you" ? "waiting" : r === "flagged" ? "attention" : r === "done" ? "complete" : "idle");
-const resultBadge = (r: RunResult) => <Badge tone={r === "done" ? "ok" : r === "flagged" ? "warn" : "accent"}>{r === "done" ? "Done" : r === "flagged" ? "Flagged" : "Needs you"}</Badge>;
+type Proposal = AgentDef["proposals"][number];
+
+const resultBadge = (r: RunResult) => (
+  <Badge tone={r === "done" ? "ok" : r === "flagged" ? "warn" : "accent"}>{r === "done" ? "Done" : r === "flagged" ? "Flagged" : "Needs you"}</Badge>
+);
+const NAV_ONLY = ["tp1", "gp1"];
 
 function swordsDraft() {
   const j = job("JOB-26042");
@@ -31,7 +37,18 @@ function swordsDraft() {
     + "We'll confirm the fitting time two days before. Any questions, reply here or call the workshop.\n\nSigns ASAP";
 }
 
-export default function AgentOverview(_props: { v: any }) {
+const lock = (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ flex: "none", marginTop: 2 }}>
+    <path d="M7 11V8a5 5 0 0 1 10 0v3 M5.5 11h13v9h-13z" />
+  </svg>
+);
+
+const shell: React.CSSProperties = {
+  padding: "16px 18px", borderRadius: 18, background: "var(--surface-faint)", border: "1px solid var(--border)",
+  marginBottom: 22, animation: "riseIn .4s var(--ease) both",
+};
+
+export default function AgentBrief({ agentId }: { agentId: string }) {
   const [s] = useDemo();
   const f = fleet();
   const h = headline();
@@ -39,9 +56,8 @@ export default function AgentOverview(_props: { v: any }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
 
-  const proposalsOpen = AGENTS.flatMap((a) => a.proposals).filter((p) => !s.agentDone[p.id]).length;
-  const runsToday = AGENTS.flatMap((a) => a.runs).filter((r) => r.at.getTime() >= bd(0).getTime()).length;
-  const needsYou = AGENTS.filter((a) => a.runs[0]?.result === "needs you").length;
+  const agent = AGENTS.find((a) => a.id === agentId);
+  if (!agent) return null;
 
   const todayLine: Record<string, string> = {
     briefing: "College tender " + eur(TENDER_WON.value || 0) + " in procurement. Fleet " + f.done + "/" + f.total + " vans done, " + f.inProg + " on the board. " + h.proofs + " proofs waiting, " + h.materials + " material holds.",
@@ -53,7 +69,7 @@ export default function AgentOverview(_props: { v: any }) {
     updates: "One draft waiting: Swords Accountancy progress note. Never sent without you.",
   };
 
-  const run = (agentId: string, pid: string) => {
+  const run = (pid: string) => {
     switch (pid) {
       case "bp1":
         markAgentDone("bp1", "Added Kinsealy fitter confirmation to tomorrow's briefing.", "JOB-26056");
@@ -78,72 +94,88 @@ export default function AgentOverview(_props: { v: any }) {
         break;
       case "gp1": go("Jobs", "proofs"); break;
       case "up1": setDraft(swordsDraft()); setEditing(false); setDraftOpen(true); break;
-      default: go("Agents", agentId);
     }
   };
 
-  return (
-    <Page>
-      <PageHead kicker="Agents" title="Seven agents, one rule: they propose, you decide"
-        sub="Each agent has a narrow job in a sign workshop. None of them sends anything to a customer, changes a price on its own, or releases unapproved artwork." />
-      <Grid min={170}>
-        <Stat label="Proposals waiting" value={proposalsOpen} tone={proposalsOpen ? "accent" : undefined} sub="Simulated locally until you act" />
-        <Stat label="Runs today" value={runsToday} sub="Across all seven agents" />
-        <Stat label="Waiting on you" value={needsYou} sub="Latest run needs a decision" />
-        <Stat label="Messages sent by agents" value={0} tone="ok" sub="Drafts only, every time" />
-      </Grid>
-      <Grid min={340} gap={14} style={{ alignItems: "start" }}>
-        {AGENTS.map((a) => {
-          const last = a.runs[0];
-          return (
-            <Card key={a.id} style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <AgentFace shape={a.shape} state={faceState(last?.result)} tint={a.tint} size={46} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-.2px" }}>{a.name}</div>
-                  <div style={{ fontSize: 11.5, color: "var(--faint)", marginTop: 2 }}>{last ? "Last run " + stamp(last.at) : "No runs yet"}</div>
-                </div>
-                {last && resultBadge(last.result)}
-              </div>
-              <div style={{ fontSize: 13, color: "var(--body)", lineHeight: 1.55, marginTop: 12 }}>{a.mandate}</div>
-              <div style={{ display: "flex", gap: 7, alignItems: "flex-start", marginTop: 8, fontSize: 12, color: "var(--dim)" }}>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" style={{ flex: "none", marginTop: 2 }}><path d="M7 11V8a5 5 0 0 1 10 0v3 M5.5 11h13v9h-13z" /></svg>
-                <span>{a.guardrail}</span>
-              </div>
-              {todayLine[a.id] && (
-                <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 12, background: "var(--surface-faint)", border: "1px solid var(--border)", fontSize: 12.5, color: "var(--ink)", lineHeight: 1.5 }}>
-                  <div className="sa-label" style={{ marginBottom: 4 }}>Now</div>
-                  {todayLine[a.id]}
-                </div>
-              )}
-              <div className="sa-label" style={{ marginTop: 14, marginBottom: 6 }}>Proposed actions</div>
-              {a.proposals.map((p) => {
-                const done = !!s.agentDone[p.id];
-                return (
-                  <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderTop: "1px solid var(--border)", flexWrap: "wrap" }}>
-                    <span style={{ flex: "1 1 180px", minWidth: 0, fontSize: 12.5, color: done ? "var(--faint)" : "var(--ink)", textDecoration: done ? "line-through" : undefined }}>{p.text}</span>
-                    {done ? <Badge tone="ok" dot>Done</Badge> : <Btn small kind={["tp1", "gp1"].indexOf(p.id) > -1 ? "ghost" : "primary"} onClick={() => run(a.id, p.id)}>{p.action}</Btn>}
-                  </div>
-                );
-              })}
-              <div className="sa-label" style={{ marginTop: 14, marginBottom: 6 }}>Run history</div>
-              {a.runs.map((r, i) => (
-                <div key={i} style={{ display: "grid", gridTemplateColumns: "auto minmax(0,1fr)", gap: 10, padding: "7px 0", borderTop: "1px solid var(--border)" }}>
-                  <span style={{ fontSize: 11, color: "var(--faint)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", paddingTop: 1 }}>{stamp(r.at)}</span>
-                  <span style={{ fontSize: 12.5, color: "var(--body)", lineHeight: 1.45 }}>{r.summary}</span>
-                </div>
-              ))}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
-                {a.links.map((id) => <JobChip key={id} id={id} />)}
-              </div>
-              <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-                <Btn small onClick={() => go("Agents", a.id)}>Open conversation</Btn>
-              </div>
-            </Card>
-          );
-        })}
-      </Grid>
+  const proposalRow = (p: Proposal, owner?: AgentDef) => {
+    const done = !!s.agentDone[p.id];
+    return (
+      <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "11px 0", borderTop: "1px solid var(--border)", flexWrap: "wrap" }}>
+        {owner && <AgentFace shape={owner.shape} state={done ? "complete" : "waiting"} tint={owner.tint} size={30} />}
+        <div style={{ flex: "1 1 200px", minWidth: 0 }}>
+          {owner && <div style={{ fontSize: 11.5, color: "var(--faint)", marginBottom: 2 }}>{owner.name}</div>}
+          <div style={{ fontSize: 13.5, lineHeight: 1.45, color: done ? "var(--faint)" : "var(--ink)", textDecoration: done ? "line-through" : undefined }}>{p.text}</div>
+        </div>
+        {done ? <Badge tone="ok" dot>Done</Badge> : <Btn small kind={NAV_ONLY.indexOf(p.id) > -1 ? "ghost" : "primary"} onClick={() => run(p.id)}>{p.action}</Btn>}
+      </div>
+    );
+  };
 
+  let body;
+  if (agent.id === "briefing") {
+    const all = AGENTS.flatMap((a) => a.proposals.map((p) => ({ p, a })));
+    const open = all.filter(({ p }) => !s.agentDone[p.id]);
+    const runsToday = AGENTS.flatMap((a) => a.runs).filter((r) => r.at.getTime() >= bd(0).getTime()).length;
+    const needsYou = AGENTS.filter((a) => a.runs[0]?.result === "needs you").length;
+    const stats: [string, number, string?][] = [
+      ["Proposals waiting", open.length, open.length ? "var(--accent)" : undefined],
+      ["Runs today", runsToday],
+      ["Waiting on you", needsYou],
+      ["Sent by agents", 0, "var(--ok)"],
+    ];
+    // Open first, then the ones already handled, so the list reads as a to-do.
+    const ordered = open.concat(all.filter(({ p }) => !!s.agentDone[p.id]));
+    body = (
+      <div style={shell}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
+          <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-.2px" }}>Across all seven agents</span>
+          <span style={{ fontSize: 12, color: "var(--faint)" }}>They propose, you decide</span>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(120px,1fr))", gap: 12, margin: "14px 0 16px" }}>
+          {stats.map(([label, n, color]) => (
+            <div key={label}>
+              <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-.5px", fontVariantNumeric: "tabular-nums", color: color || "var(--ink)" }}>{n}</div>
+              <div style={{ fontSize: 12, color: "var(--dim)", marginTop: 2 }}>{label}</div>
+            </div>
+          ))}
+        </div>
+        <div className="sa-label" style={{ marginBottom: 2 }}>Waiting on you</div>
+        {ordered.map(({ p, a }) => proposalRow(p, a))}
+        <div style={{ display: "flex", gap: 7, alignItems: "flex-start", marginTop: 12, fontSize: 12, color: "var(--dim)" }}>
+          {lock}<span>None of them sends anything to a customer, changes a price on its own, or releases unapproved artwork.</span>
+        </div>
+      </div>
+    );
+  } else {
+    const last = agent.runs[0];
+    body = (
+      <div style={shell}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className="sa-label">Now</span>
+          {last && resultBadge(last.result)}
+          <span style={{ flex: 1 }} />
+          <span style={{ fontSize: 11.5, color: "var(--faint)" }}>{last ? "Last run " + stamp(last.at) : "No runs yet"}</span>
+        </div>
+        {todayLine[agent.id] && <div style={{ fontSize: 14, lineHeight: 1.55, color: "var(--ink)", marginTop: 10 }}>{todayLine[agent.id]}</div>}
+        <div style={{ display: "flex", gap: 7, alignItems: "flex-start", marginTop: 8, fontSize: 12, color: "var(--dim)" }}>
+          {lock}<span>{agent.guardrail}</span>
+        </div>
+        {agent.proposals.length > 0 && (
+          <div style={{ marginTop: 14 }}>
+            <div className="sa-label" style={{ marginBottom: 2 }}>Proposed</div>
+            {agent.proposals.map((p) => proposalRow(p))}
+          </div>
+        )}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+          {agent.links.map((id) => <JobChip key={id} id={id} />)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {body}
       {draftOpen && (
         <div className="sa-modal-wrap" onClick={() => setDraftOpen(false)}>
           <div className="sa-modal" style={{ width: "min(620px,100%)" }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Client update draft">
@@ -180,6 +212,6 @@ export default function AgentOverview(_props: { v: any }) {
           </div>
         </div>
       )}
-    </Page>
+    </>
   );
 }

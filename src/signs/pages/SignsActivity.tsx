@@ -124,7 +124,7 @@ function AgentsAutomation() {
             {!rows.length && <Empty title="No events for this filter" />}
           </div>
         </Card>
-        <Card title="Agent run history" sub="Each run, what it found and whether it needs a person." right={<Btn small onClick={() => go("Agents", "overview")}>All agents</Btn>}>
+        <Card title="Agent run history" sub="Each run, what it found and whether it needs a person." right={<Btn small onClick={() => go("Agents", "briefing")}>All agents</Btn>}>
           {runs.map((r, i) => (
             <div key={i} style={{ display: "flex", gap: 10, padding: "10px 0", borderTop: i ? "1px solid var(--border)" : undefined }}>
               <span style={{ width: 30, height: 30, flex: "none", borderRadius: 10, background: r.agent.tint, border: "1px solid var(--border-strong)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10.5, fontWeight: 600, color: "var(--ink)" }}>

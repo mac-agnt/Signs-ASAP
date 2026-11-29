@@ -21,7 +21,6 @@ import SignsWork from "../signs/pages/SignsWork";
 import SignsRecords from "../signs/pages/SignsRecords";
 import SignsActivity from "../signs/pages/SignsActivity";
 import SignsSettings from "../signs/pages/SignsSettings";
-import AgentOverview from "../signs/pages/AgentOverview";
 
 type Props = { v: any };
 
@@ -596,8 +595,7 @@ export default function AppShell({ v }: Props) {
           )}
           {v.isSettings && <SignsSettings v={v} />}
           {v.isDashboard && <SignsDashboard v={v} />}
-          {v.isAgents && !v.agentsOverview && <Agents v={v} />}
-          {v.isAgents && v.agentsOverview && <AgentOverview v={v} />}
+          {v.isAgents && <Agents v={v} />}
         </div>
       </main>
       {v.showFab && (

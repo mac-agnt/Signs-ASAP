@@ -107,7 +107,7 @@ export default class PulseLogic extends DCLogic {
             newRecOpen:false, newRecName:"", newRecTemplate:"Field sheet", newRecCat:"All",
             opsFilter:"all", opsOff:{}, opsOpen:null, opsScope:"week", opsDay:26, opsOrder:null, opsDrag:null,
             opsBuilderOpen:false, opsBuilderMode:"workflow", builderText:"", builderGenerated:false,
-            railOpen:true, barOpen:true, chatRailPinned:false, widgetEdit:false, widgets:["inbox","work","activity"], agentTab:null,
+            railOpen:true, barOpen:true, chatRailPinned:false, widgetEdit:false, widgets:["inbox","work","activity"],
             kpiEdit:false, kpiKeys:DEFAULT_KPI_KEYS.slice(),
             aspect:"sales", filterMenuOpen:false, customFilter:"", extraFilters:[],
             workWidget:"queue", miniOpen:false, miniThread:[], miniDraft:"", miniTab:"chat", miniTone:"plain", miniWorkOpen:"tasks",
@@ -1229,7 +1229,8 @@ export default class PulseLogic extends DCLogic {
   /* Deep-link router used by the Signs ASAP modules, chat actions and palette. */
   navTo(page, tab){
     if (page === "Records" && tab) this.setState({recSection: tab});
-    if (page === "Agents" && tab) this.setState(tab === "overview" ? {agentTab:"overview"} : {agentTab:tab, agentId: this.agentIdFor(tab)});
+    // The old "overview" tab now lives inside Briefing.
+    if (page === "Agents" && tab) this.setState({agentId: tab === "overview" ? "briefing" : this.agentIdFor(tab)});
     if (page === "Dashboard" && tab) this.setState({aspect: tab});
     if (this.state.page !== page) this.go(page); else this.forceUpdate();
   }
@@ -3111,10 +3112,9 @@ export default class PulseLogic extends DCLogic {
     let contextNav, contextHint, searchHint;
     const modTabs = MODULE_TABS[page];
     if (modTabs && page !== "Records"){
-      const cur = page === "Agents" ? (st.agentTab || "overview") : getTab(page, firstTab(page));
+      const cur = getTab(page, firstTab(page));
       contextNav = modTabs.map(t => seg(t.label, cur === t.id, () => {
-        if (page === "Agents") this.navTo("Agents", t.id);
-        else { setTab(page, t.id); if (page === "Dashboard") this.setState({aspect:t.id}); }
+        setTab(page, t.id); if (page === "Dashboard") this.setState({aspect:t.id});
       }));
       const lbl = (modTabs.find(t => t.id === cur) || modTabs[0]).label;
       contextHint = (page === "Tenders" ? "TENDER DESK" : page === "Sales" ? "SALES & QUOTES" : page === "Finance" ? "FINANCE & MARGINS" : page.toUpperCase()) + " · " + lbl.toUpperCase();
@@ -3202,7 +3202,6 @@ export default class PulseLogic extends DCLogic {
       modulePage: MODULE_PAGES.indexOf(page) > -1 ? page : null,
       recClient: page === "Records" && ["customers","jobs","staff","suppliers","materials","assets"].indexOf(recSec.id) > -1 ? recSec.id : null,
       actLive: getTab("Activity", "feed") === "feed",
-      agentsOverview: (st.agentTab || "overview") === "overview",
       goHome: () => this.go("Home"),
       goApprovals: () => demoGo("Work", "approvals"),
       goActivity: () => { this.setState({open:null}); demoGo("Activity", "agents"); },
@@ -3640,6 +3639,7 @@ export default class PulseLogic extends DCLogic {
       }),
 
       /* agents */
+      agentId: activeAgent.id,
       agentQuery: st.agentQuery,
       agentQueryOn: (st.agentQuery || "").length > 0,
       clearAgentQuery: () => this.setState({agentQuery:""}),

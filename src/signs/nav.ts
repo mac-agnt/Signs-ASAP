@@ -27,11 +27,6 @@ export const MODULE_TABS: Record<string, TabDef[]> = {
     { id: "overview", label: "Overview" }, { id: "profit", label: "Job Profit" }, { id: "qva", label: "Quote vs Actual" },
     { id: "deposits", label: "Deposits & Balances" }, { id: "intel", label: "Price Intelligence" },
   ],
-  Agents: [
-    { id: "overview", label: "Agent Overview" }, { id: "briefing", label: "Briefing" }, { id: "watchdog", label: "Ops Watchdog" },
-    { id: "tender", label: "Tender Estimator" }, { id: "quotecoach", label: "Quote Coach" }, { id: "planner", label: "Production Planner" },
-    { id: "proof", label: "Proof Guardian" }, { id: "updates", label: "Client Updates" },
-  ],
   Dashboard: [
     { id: "executive", label: "Executive" }, { id: "sales", label: "Sales" }, { id: "workshop", label: "Workshop" }, { id: "margins", label: "Margins" },
   ],

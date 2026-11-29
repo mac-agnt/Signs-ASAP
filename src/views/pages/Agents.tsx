@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { arr, cat, css, txt } from "../../runtime/template";
 import AgentFace from "../../components/AgentFace";
+import AgentBrief from "../../signs/pages/AgentBrief";
 
 type Props = { v: any };
 
@@ -131,7 +132,9 @@ export default function Agents({ v }: Props) {
               </svg>
             </button>
           </div>
-          <div style={{"flex":"1","minHeight":"0","overflowY":"auto","padding":"8px 24px 16px"}}>
+          <div key={v.agentId} style={{"flex":"1","minHeight":"0","overflowY":"auto","padding":"10px 24px 16px"}}>
+            <div style={{"maxWidth":"760px","margin":"0 auto","animation":"riseIn .35s var(--ease) both"}}>
+            <AgentBrief agentId={v.agentId} />
             {arr(v.agentThread).map((m: any, i113: number) => (
               <Fragment key={i113}>
                 <div style={css(m?.wrapStyle)}>
@@ -205,8 +208,9 @@ export default function Agents({ v }: Props) {
                 </div>
               </Fragment>
             ))}
+            </div>
           </div>
-          <div style={{"flex":"none","display":"flex","alignItems":"center","gap":"10px","padding":"10px 16px 16px"}}>
+          <div style={{"flex":"none","display":"flex","alignItems":"center","gap":"10px","width":"100%","maxWidth":"808px","margin":"0 auto","boxSizing":"border-box","padding":"10px 24px 18px"}}>
             <button className="ixm" onClick={v.openBuilder} title="Attach or create" style={{"width":"40px","height":"40px","flex":"none","border":"1px solid var(--border)","borderRadius":"999px","background":"var(--surface)","color":"var(--body)","cursor":"pointer","display":"flex","alignItems":"center","justifyContent":"center","transition":"color .2s var(--ease),border-color .2s var(--ease)"}}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                 <path d="M12 5v14 M5 12h14" />
